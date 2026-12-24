@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจองคิวร้านตัดผมออนไลน์ | Golden Blade Barber</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลด Google Fonts ภาษาไทย (Prompt) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลด Font Awesome สำหรับไอคอน -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        gold: {
+                            DEFAULT: '#d4af37',
+                            light: '#f3d97d',
+                            dark: '#aa8c2c',
+                        },
+                        dark: {
+                            bg: '#0f1014',
+                            card: '#181a20',
+                            input: '#22252e',
+                            border: '#2e323d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f1014;
+            background-image: radial-gradient(circle at 10% 20%, rgba(212, 175, 55, 0.05) 0%, transparent 40%),
+                              radial-gradient(circle at 90% 80%, rgba(212, 175, 55, 0.04) 0%, transparent 40%);
+            color: #e2e8f0;
+            font-family: 'Prompt', sans-serif;
+        }
+        /* ปรับแต่ง Scrollbar ให้เข้ากับธีม */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #181a20;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3a3f4b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d4af37;
+        }
+        /* เอฟเฟกต์ Animation สำหรับ Toast */
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="border-b border-dark-border bg-dark-card/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-gold to-gold-dark flex items-center justify-center shadow-lg shadow-gold/20 text-dark-bg">
+                    <i class="fa-solid fa-scissors text-2xl -rotate-45"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-white tracking-wide">
+                        Golden Blade <span class="text-gold">Barber</span>
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-400">ระบบจองคิวร้านตัดผมออนไลน์ (Online Queue Booking)</p>
+                </div>
+            </div>
+            
+            <!-- สถานะร้านเปิดให้บริการ -->
+            <div class="flex items-center gap-3 bg-dark-input border border-dark-border px-4 py-2 rounded-full">
+                <span class="relative flex h-3 w-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+                <span class="text-sm font-medium text-emerald-400">เปิดให้บริการวันนี้ 09:00 - 20:00 น.</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        
+        <!-- การ์ดสรุปสถิติคิว (Stats Cards) -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+            <!-- ทั้งหมด -->
+            <div class="bg-dark-card border border-dark-border rounded-2xl p-5 flex items-center justify-between shadow-lg hover:border-gold/40 transition-colors">
+                <div>
+                    <p class="text-sm text-slate-400">คิวทั้งหมดวันนี้</p>
+                    <h3 id="statTotal" class="text-3xl font-bold text-white mt-1">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-slate-800/80 flex items-center justify-center text-gold border border-gold/20">
+                    <i class="fa-solid fa-users text-xl"></i>
+                </div>
+            </div>
+
+            <!-- รอรับบริการ -->
+            <div class="bg-dark-card border border-dark-border rounded-2xl p-5 flex items-center justify-between shadow-lg hover:border-amber-500/40 transition-colors">
+                <div>
+                    <p class="text-sm text-slate-400">รอรับบริการ</p>
+                    <h3 id="statWaiting" class="text-3xl font-bold text-amber-400 mt-1">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 border border-amber-500/20">
+                    <i class="fa-solid fa-clock text-xl"></i>
+                </div>
+            </div>
+
+            <!-- เสร็จสิ้นแล้ว -->
+            <div class="bg-dark-card border border-dark-border rounded-2xl p-5 flex items-center justify-between shadow-lg hover:border-emerald-500/40 transition-colors">
+                <div>
+                    <p class="text-sm text-slate-400">เสร็จสิ้นแล้ว</p>
+                    <h3 id="statDone" class="text-3xl font-bold text-emerald-400 mt-1">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 border border-emerald-500/20">
+                    <i class="fa-solid fa-circle-check text-xl"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Grid 2 คอลัมน์: ฟอร์มจองคิว (ซ้าย) และ รายการคิว (ขวา) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- ฝั่งซ้าย: ฟอร์มจองคิว -->
+            <section class="lg:col-span-5 bg-dark-card border border-dark-border rounded-2xl p-5 sm:p-6 shadow-xl">
+                <div class="flex items-center gap-3 mb-5 pb-4 border-b border-dark-border">
+                    <i class="fa-regular fa-calendar-plus text-gold text-xl"></i>
+                    <h2 class="text-lg font-semibold text-white">แบบฟอร์มจองคิวตัดผม</h2>
+                </div>
+
+                <form id="bookingForm" class="space-y-4">
+                    <!-- ชื่อลูกค้า -->
+                    <div>
+                        <label for="custName" class="block text-sm font-medium text-slate-300 mb-1.5">ชื่อ-นามสกุล ลูกค้า <span class="text-red-400">*</span></label>
+                        <div class="relative">
+                            <i class="fa-regular fa-user absolute left-3.5 top-3.5 text-slate-500"></i>
+                            <input type="text" id="custName" required placeholder="เช่น นายสมชาย ใจดี"
+                                class="w-full bg-dark-input border border-dark-border rounded-xl pl-10 pr-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition">
+                        </div>
+                    </div>
+
+                    <!-- เบอร์โทรศัพท์ -->
+                    <div>
+                        <label for="custPhone" class="block text-sm font-medium text-slate-300 mb-1.5">เบอร์โทรศัพท์ <span class="text-red-400">*</span></label>
+                        <div class="relative">
+                            <i class="fa-solid fa-phone absolute left-3.5 top-3.5 text-slate-500"></i>
+                            <input type="tel" id="custPhone" required placeholder="เช่น 081-234-5678"
+                                class="w-full bg-dark-input border border-dark-border rounded-xl pl-10 pr-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition">
+                        </div>
+                    </div>
+
+                    <!-- เลือกช่างตัดผม -->
+                    <div>
+                        <label for="barber" class="block text-sm font-medium text-slate-300 mb-1.5">เลือกช่างตัดผม <span class="text-red-400">*</span></label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user-tie absolute left-3.5 top-3.5 text-slate-500"></i>
+                            <select id="barber" required
+                                class="w-full bg-dark-input border border-dark-border rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition appearance-none cursor-pointer">
+                                <option value="ช่างเอก">ช่างเอก (เชี่ยวชาญทรงวินเทจ / เฟด)</option>
+                                <option value="ช่างบี">ช่างบี (เชี่ยวชาญทรงเกาหลี / ดัดวอลลุ่ม)</option>
+                                <option value="ช่างต้อม">ช่างต้อม (เชี่ยวชาญกันหน้า / โกนหนวด)</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down absolute right-3.5 top-3.5 text-slate-500 pointer-events-none text-sm"></i>
+                        </div>
+                    </div>
+
+                    <!-- เลือกบริการ (Checkbox) -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">เลือกบริการ (เลือกได้หลายอย่าง) <span class="text-red-400">*</span></label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-dark-input border border-dark-border cursor-pointer hover:border-gold/50 transition has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" name="service" value="ตัดผม" data-price="150" checked class="w-4 h-4 accent-gold rounded cursor-pointer">
+                                    <span class="text-sm text-white">ตัดผม</span>
+                                </div>
+                                <span class="text-xs font-semibold text-gold">150 บ.</span>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-dark-input border border-dark-border cursor-pointer hover:border-gold/50 transition has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" name="service" value="สระ-เซ็ต" data-price="80" class="w-4 h-4 accent-gold rounded cursor-pointer">
+                                    <span class="text-sm text-white">สระ-เซ็ต</span>
+                                </div>
+                                <span class="text-xs font-semibold text-gold">80 บ.</span>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-dark-input border border-dark-border cursor-pointer hover:border-gold/50 transition has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" name="service" value="กันหน้า/โกนหนวด" data-price="70" class="w-4 h-4 accent-gold rounded cursor-pointer">
+                                    <span class="text-sm text-white">กันหน้า/โกนหนวด</span>
+                                </div>
+                                <span class="text-xs font-semibold text-gold">70 บ.</span>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-dark-input border border-dark-border cursor-pointer hover:border-gold/50 transition has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" name="service" value="ทำสีผม" data-price="500" class="w-4 h-4 accent-gold rounded cursor-pointer">
+                                    <span class="text-sm text-white">ทำสีผม</span>
+                                </div>
+                                <span class="text-xs font-semibold text-gold">500 บ.</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- วันที่และเวลา -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="bookDate" class="block text-sm font-medium text-slate-300 mb-1.5">วันที่จอง <span class="text-red-400">*</span></label>
+                            <input type="date" id="bookDate" required
+                                class="w-full bg-dark-input border border-dark-border rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition [color-scheme:dark]">
+                        </div>
+                        <div>
+                            <label for="bookTime" class="block text-sm font-medium text-slate-300 mb-1.5">เวลา <span class="text-red-400">*</span></label>
+                            <input type="time" id="bookTime" required value="13:00"
+                                class="w-full bg-dark-input border border-dark-border rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition [color-scheme:dark]">
+                        </div>
+                    </div>
+
+                    <!-- สรุปราคารวม -->
+                    <div class="mt-2 p-4 rounded-xl bg-gradient-to-r from-gold/15 to-transparent border-l-4 border-gold flex items-center justify-between">
+                        <span class="text-sm text-slate-300">ยอดชำระรวมโดยประมาณ</span>
+                        <span class="text-2xl font-bold text-gold"><span id="totalPrice">150</span> <span class="text-sm font-normal text-gold-light">บาท</span></span>
+                    </div>
+
+                    <!-- ปุ่มยืนยัน -->
+                    <button type="submit"
+                        class="w-full bg-gradient-to-r from-gold to-gold-dark hover:from-gold-light hover:to-gold text-dark-bg font-bold py-3 px-4 rounded-xl shadow-lg shadow-gold/20 transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-check-circle"></i>
+                        ยืนยันการจองคิว
+                    </button>
+                </form>
+            </section>
+
+            <!-- ฝั่งขวา: รายการคิววันนี้ -->
+            <section class="lg:col-span-7 bg-dark-card border border-dark-border rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-4 border-b border-dark-border">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-list-check text-gold text-xl"></i>
+                        <h2 class="text-lg font-semibold text-white">รายการคิววันนี้</h2>
+                    </div>
+                    <span class="text-xs text-slate-400 bg-dark-input px-3 py-1 rounded-full border border-dark-border self-start sm:self-auto">
+                        เรียงตามลำดับการจอง
+                    </span>
+                </div>
+
+                <!-- Container แสดงตาราง (รองรับ Scroll แนวนอนบนมือถือ) -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[600px]">
+                        <thead>
+                            <tr class="border-b border-dark-border text-xs uppercase tracking-wider text-slate-400">
+                                <th class="pb-3 pl-2">คิว</th>
+                                <th class="pb-3">ลูกค้า</th>
+                                <th class="pb-3">ช่าง</th>
+                                <th class="pb-3">บริการ</th>
+                                <th class="pb-3">วันที่/เวลา</th>
+                                <th class="pb-3 text-right">ราคา</th>
+                                <th class="pb-3 text-center">สถานะ</th>
+                                <th class="pb-3 text-center pr-2">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="queueTableBody" class="divide-y divide-dark-border/60 text-sm">
+                            <!-- ข้อมูลจะถูก Render จาก JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- กรณีไม่มีคิว -->
+                <div id="emptyState" class="hidden py-12 text-center">
+                    <i class="fa-regular fa-calendar-xmark text-4xl text-slate-600 mb-3"></i>
+                    <p class="text-slate-400">ยังไม่มีรายการคิวในขณะนี้</p>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-dark-border bg-dark-card/50 mt-auto py-4">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            &copy; 2026 Golden Blade Barber | Mini Project วิชาการออกแบบและการจัดการฐานข้อมูล (21900-1003)
+        </div>
+    </footer>
+
+    <!-- Container สำหรับ Toast Notification -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- JavaScript -->
+    <script>
+        // ข้อมูลคิวตัวอย่างเริ่มต้น (3 คิว)
+        let queues = [
+            {
+                id: "Q01",
+                name: "นายเอกพล ใจมั่น",
+                phone: "081-111-2222",
+                barber: "ช่างเอก",
+                services: "ตัดผม, สระ-เซ็ต",
+                date: "2026-12-24",
+                time: "09:30",
+                price: 230,
+                status: "เสร็จสิ้น"
+            },
+            {
+                id: "Q02",
+                name: "คุณธนกฤต รักษ์ดี",
+                phone: "089-456-7890",
+                barber: "ช่างบี",
+                services: "ตัดผม",
+                date: "2026-12-24",
+                time: "10:30",
+                price: 150,
+                status: "รอรับบริการ"
+            },
+            {
+                id: "Q03",
+                name: "นายพีรพัฒน์ กิตติกุล",
+                phone: "092-333-4455",
+                barber: "ช่างต้อม",
+                services: "ตัดผม, กันหน้า/โกนหนวด",
+                date: "2026-12-24",
+                time: "11:00",
+                price: 220,
+                status: "รอรับบริการ"
+            }
+        ];
+
+        let queueCounter = 4;
+
+        // อ้างอิง Element ต่างๆ
+        const bookingForm = document.getElementById("bookingForm");
+        const queueTableBody = document.getElementById("queueTableBody");
+        const emptyState = document.getElementById("emptyState");
+        const totalPriceEl = document.getElementById("totalPrice");
+        const serviceCheckboxes = document.querySelectorAll('input[name="service"]');
+        
+        // Stats Elements
+        const statTotalEl = document.getElementById("statTotal");
+        const statWaitingEl = document.getElementById("statWaiting");
+        const statDoneEl = document.getElementById("statDone");
+
+        // ฟังก์ชันแสดง Toast แจ้งเตือนสวยๆ
+        function showToast(message, type = "success") {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+            
+            const colors = {
+                success: "border-emerald-500 bg-dark-card text-emerald-400",
+                info: "border-gold bg-dark-card text-gold",
+                error: "border-red-500 bg-dark-card text-red-400"
+            };
+            const icons = {
+                success: "fa-circle-check",
+                info: "fa-circle-info",
+                error: "fa-circle-exclamation"
+            };
+
+            toast.className = `toast-enter pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-2xl border border-dark-border ${colors[type]}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type]} text-lg"></i>
+                <p class="text-sm font-medium text-white">${message}</p>
+            `;
+
+            container.appendChild(toast);
+
+            // ลบ Toast อัตโนมัติหลังผ่านไป 3 วินาที
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transform = "translateX(100%)";
+                toast.style.transition = "all 0.3s ease";
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ฟังก์ชันคำนวณราคารวมอัตโนมัติ
+        function calculateTotal() {
+            let total = 0;
+            serviceCheckboxes.forEach(cb => {
+                if (cb.checked) {
+                    total += parseInt(cb.dataset.price);
+                }
+            });
+            totalPriceEl.textContent = total.toLocaleString();
+        }
+
+        serviceCheckboxes.forEach(cb => {
+            cb.addEventListener("change", calculateTotal);
+        });
+
+        // ฟังก์ชันอัปเดตตัวเลขสถิติ
+        function updateStats() {
+            const total = queues.length;
+            const waiting = queues.filter(q => q.status === "รอรับบริการ").length;
+            const done = queues.filter(q => q.status === "เสร็จสิ้น").length;
+
+            statTotalEl.textContent = total;
+            statWaitingEl.textContent = waiting;
+            statDoneEl.textContent = done;
+        }
+
+        // ฟังก์ชันแปลงรูปแบบวันที่ให้สวย (DD/MM/YYYY)
+        function formatDate(dateStr) {
+            if (!dateStr) return "-";
+            const [y, m, d] = dateStr.split("-");
+            return `${d}/${m}/${y}`;
+        }
+
+        // ฟังก์ชันแสดงตารางคิว
+        function renderTable() {
+            queueTableBody.innerHTML = "";
+
+            if (queues.length === 0) {
+                emptyState.classList.remove("hidden");
+            } else {
+                emptyState.classList.add("hidden");
+                queues.forEach((q, index) => {
+                    const isDone = q.status === "เสร็จสิ้น";
+                    const badgeClass = isDone
+                        ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                        : "bg-amber-500/15 text-amber-400 border border-amber-500/30";
+
+                    const row = document.createElement("tr");
+                    row.className = "hover:bg-dark-input/50 transition-colors";
+                    row.innerHTML = `
+                        <td class="py-3.5 pl-2 font-bold text-gold">${q.id}</td>
+                        <td class="py-3.5">
+                            <div class="font-medium text-white">${q.name}</div>
+                            <div class="text-xs text-slate-400"><i class="fa-solid fa-phone text-[10px] mr-1"></i>${q.phone}</div>
+                        </td>
+                        <td class="py-3.5 text-slate-300">${q.barber}</td>
+                        <td class="py-3.5 text-slate-300 max-w-[150px] truncate" title="${q.services}">${q.services}</td>
+                        <td class="py-3.5">
+                            <div class="text-white font-medium">${q.time} น.</div>
+                            <div class="text-xs text-slate-400">${formatDate(q.date)}</div>
+                        </td>
+                        <td class="py-3.5 text-right font-semibold text-gold-light">${q.price.toLocaleString()} บ.</td>
+                        <td class="py-3.5 text-center">
+                            <span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap ${badgeClass}">
+                                ${q.status}
+                            </span>
+                        </td>
+                        <td class="py-3.5 text-center pr-2 whitespace-nowrap">
+                            ${!isDone ? `
+                                <button onclick="markDone(${index})" title="เสร็จสิ้น"
+                                    class="w-8 h-8 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-400 hover:text-white transition inline-flex items-center justify-center mr-1 cursor-pointer">
+                                    <i class="fa-solid fa-check text-xs"></i>
+                                </button>
+                            ` : `
+                                <button disabled
+                                    class="w-8 h-8 rounded-lg bg-slate-800 text-slate-600 inline-flex items-center justify-center mr-1 cursor-not-allowed">
+                                    <i class="fa-solid fa-check-double text-xs"></i>
+                                </button>
+                            `}
+                            <button onclick="deleteQueue(${index})" title="ลบคิว"
+                                class="w-8 h-8 rounded-lg bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white transition inline-flex items-center justify-center cursor-pointer">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                        </td>
+                    `;
+                    queueTableBody.appendChild(row);
+                });
+            }
+
+            updateStats();
+        }
+
+        // ฟังก์ชันเปลี่ยนสถานะเป็นเสร็จสิ้น
+        function markDone(index) {
+            const q = queues[index];
+            q.status = "เสร็จสิ้น";
+            renderTable();
+            showToast(`อัปเดตคิว ${q.id} (${q.name}) เป็นเสร็จสิ้นแล้ว`, "info");
+        }
+
+        // ฟังก์ชันลบคิว
+        function deleteQueue(index) {
+            const q = queues[index];
+            queues.splice(index, 1);
+            renderTable();
+            showToast(`ลบรายการคิว ${q.id} เรียบร้อยแล้ว`, "error");
+        }
+
+        // จัดการเมื่อกดปุ่มยืนยันการจองคิว
+        bookingForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            const name = document.getElementById("custName").value.trim();
+            const phone = document.getElementById("custPhone").value.trim();
+            const barber = document.getElementById("barber").value;
+            const date = document.getElementById("bookDate").value;
+            const time = document.getElementById("bookTime").value;
+
+            const selectedServices = [];
+            let totalPrice = 0;
+
+            serviceCheckboxes.forEach(cb => {
+                if (cb.checked) {
+                    selectedServices.push(cb.value);
+                    totalPrice += parseInt(cb.dataset.price);
+                }
+            });
+
+            if (selectedServices.length === 0) {
+                showToast("กรุณาเลือกบริการอย่างน้อย 1 อย่างครับ", "error");
+                return;
+            }
+
+            const newQueue = {
+                id: "Q" + String(queueCounter++).padStart(2, "0"),
+                name: name,
+                phone: phone,
+                barber: barber,
+                services: selectedServices.join(", "),
+                date: date,
+                time: time,
+                price: totalPrice,
+                status: "รอรับบริการ"
+            };
+
+            queues.push(newQueue);
+            renderTable();
+
+            showToast(`จองคิวสำเร็จ! หมายเลขคิวของคุณคือ ${newQueue.id}`, "success");
+            
+            // รีเซ็ตฟอร์มและตั้งค่าเริ่มต้นใหม่
+            bookingForm.reset();
+            document.getElementById("bookDate").valueAsDate = new Date();
+            document.getElementById("bookTime").value = "13:00";
+            calculateTotal();
+        });
+
+        // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บ
+        document.getElementById("bookDate").valueAsDate = new Date();
+        calculateTotal();
+        renderTable();
+    </script>
+</body>
+</html>
